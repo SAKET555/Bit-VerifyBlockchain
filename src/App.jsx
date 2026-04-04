@@ -30,6 +30,7 @@ function App() {
   const [isNotarizing, setIsNotarizing] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifiedTimestamp, setVerifiedTimestamp] = useState(null)
+  const [verifiedOwner, setVerifiedOwner] = useState(null)
   const [copyMessage, setCopyMessage] = useState('')
   const [networkStatus, setNetworkStatus] = useState({
     chainId: '',
@@ -199,10 +200,10 @@ function App() {
     return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider)
   }
 
-  const handleFileChange = async (event) => {
-    const file = event.target.files?.[0]
+  const handleFile = async (file) => {
     setSelectedFile(file || null)
     setVerifiedTimestamp(null)
+    setVerifiedOwner(null)
     setTxHash('')
     setError('')
 
@@ -223,6 +224,21 @@ function App() {
       setFileHash('')
     } finally {
       setIsHashing(false)
+    }
+  }
+
+  const handleFileChange = (event) => {
+    handleFile(event.target.files?.[0])
+  }
+
+  const handleDragOver = (e) => {
+    e.preventDefault()
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFile(e.dataTransfer.files[0])
     }
   }
 
@@ -262,15 +278,20 @@ function App() {
       setStatus('Checking blockchain record...')
 
       const contract = await getContract(false)
-      const timestamp = await contract.verifyDocument(fileHash)
+      const data = await contract.verifyDocument(fileHash)
+      // data[0] is timestamp, data[1] is owner
+      const timestamp = data[0]
+      const owner = data[1]
       const checkedAt = new Date().toISOString()
 
       if (timestamp === 0n) {
         setVerifiedTimestamp(null)
+        setVerifiedOwner(null)
         addVerificationRecord({
           hash: fileHash,
           found: false,
           blockchainTimestamp: 0,
+          owner: null,
           checkedAt,
           chainId: networkStatus.chainId || 'unknown',
         })
@@ -280,10 +301,12 @@ function App() {
 
       const timestampNumber = Number(timestamp)
       setVerifiedTimestamp(timestampNumber)
+      setVerifiedOwner(owner)
       addVerificationRecord({
         hash: fileHash,
         found: true,
         blockchainTimestamp: timestampNumber,
+        owner,
         checkedAt,
         chainId: networkStatus.chainId || 'unknown',
       })
@@ -336,14 +359,21 @@ function App() {
         </div>
 
         <div className="mt-6 space-y-4">
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700">Upload file</span>
+          <div
+            className="block rounded-lg border-2 border-dashed border-slate-300 bg-white p-6 text-center transition hover:border-amber-500"
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
+          >
+            <span className="mb-2 block text-sm font-semibold text-slate-700">Upload or Drag & Drop file</span>
             <input
               type="file"
               onChange={handleFileChange}
-              className="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-700"
+              className="mx-auto block w-full max-w-xs cursor-pointer text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
             />
-          </label>
+            {selectedFile && (
+              <p className="mt-4 text-xs font-medium text-amber-600">Selected: {selectedFile.name}</p>
+            )}
+          </div>
 
           <div className="rounded-lg border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between gap-3">
@@ -416,9 +446,16 @@ function App() {
             </div>
           )}
           {verifiedTimestamp && (
-            <p className="text-sm font-medium text-emerald-700">
-              Timestamp: {verifiedTimestamp} ({formattedTimestamp})
-            </p>
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-emerald-700">
+                Timestamp: {verifiedTimestamp} ({formattedTimestamp})
+              </p>
+              {verifiedOwner && (
+                <p className="text-xs text-slate-700">
+                  Notarized by: <span className="font-mono">{verifiedOwner}</span>
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -447,6 +484,7 @@ function App() {
                     <th className="px-2 py-2 font-semibold">Hash</th>
                     <th className="px-2 py-2 font-semibold">Result</th>
                     <th className="px-2 py-2 font-semibold">Timestamp</th>
+                    <th className="px-2 py-2 font-semibold">Owner</th>
                     <th className="px-2 py-2 font-semibold">Checked At</th>
                   </tr>
                 </thead>
@@ -455,9 +493,8 @@ function App() {
                     <tr key={`${item.hash}-${item.checkedAt}-${index}`} className="border-b border-slate-900">
                       <td className="px-2 py-2 font-mono text-slate-200">{shortHash(item.hash)}</td>
                       <td
-                        className={`px-2 py-2 font-semibold ${
-                          item.found ? 'text-emerald-300' : 'text-amber-300'
-                        }`}
+                        className={`px-2 py-2 font-semibold ${item.found ? 'text-emerald-300' : 'text-amber-300'
+                          }`}
                       >
                         {item.found ? 'Found' : 'Not Found'}
                       </td>
@@ -465,6 +502,9 @@ function App() {
                         {item.blockchainTimestamp
                           ? new Date(item.blockchainTimestamp * 1000).toLocaleString()
                           : '-'}
+                      </td>
+                      <td className="px-2 py-2 text-slate-400 font-mono">
+                        {item.owner ? shortAddress(item.owner) : '-'}
                       </td>
                       <td className="px-2 py-2 text-slate-400">
                         {new Date(item.checkedAt).toLocaleString()}
