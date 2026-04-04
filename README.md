@@ -152,3 +152,40 @@ Issue: Transaction rejected
 - Only SHA-256 hashes are stored on-chain, never full files
 - This preserves privacy and keeps gas/storage low
 - Any file content change produces a different hash
+
+## 10. Team Deployment Compatibility (Important)
+
+Yes, this project works across different laptops.
+
+If your teammate deploys the contract from Remix, you can still run the frontend locally on your own laptop and interact with the same contract.
+
+Required conditions:
+
+1. Teammate deploys on Rootstock Testnet (Chain ID 31), not a local chain.
+2. You update [src/config/contract.js](src/config/contract.js) with the deployed CONTRACT_ADDRESS.
+3. CONTRACT_ABI in [src/config/contract.js](src/config/contract.js) matches the deployed contract.
+4. You run frontend locally using npm run dev.
+5. Your MetaMask is on Rootstock Testnet and has enough tRBTC.
+
+Why this works:
+
+- Frontend and deployment can be on different machines.
+- Blockchain is shared, so both teammates interact with the same on-chain contract.
+
+Quick sanity check:
+
+1. Teammate sends contract address and ABI.
+2. You update [src/config/contract.js](src/config/contract.js).
+3. Start app and click Connect Wallet.
+4. Upload file, notarize, then verify.
+5. If timestamp appears, integration is correct.
+
+Teammate handoff checklist (copy-paste):
+
+Please send me these 5 items after deployment:
+
+1. Deployed Contract Address (Rootstock Testnet)
+2. Contract ABI JSON
+3. Transaction hash of deployment
+4. Confirmation that chain ID used was 31
+5. Screenshot of Remix deployed contracts section
