@@ -1,6 +1,41 @@
-export const CONTRACT_ADDRESS = 'PASTE_YOUR_DEPLOYED_CONTRACT_ADDRESS_HERE'
+export const CONTRACT_ADDRESS = '0x459C6DF7b0A9ACdA035915a9CDaa3d85D99ff37C'
 
 export const CONTRACT_ABI = [
+  {
+    inputs: [],
+    name: 'AlreadyNotarized',
+    type: 'error',
+  },
+  {
+    inputs: [],
+    name: 'InvalidHash',
+    type: 'error',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      {
+        indexed: true,
+        internalType: 'bytes32',
+        name: 'fileHash',
+        type: 'bytes32',
+      },
+      {
+        indexed: false,
+        internalType: 'uint256',
+        name: 'timestamp',
+        type: 'uint256',
+      },
+      {
+        indexed: true,
+        internalType: 'address',
+        name: 'notarizer',
+        type: 'address',
+      },
+    ],
+    name: 'DocumentNotarized',
+    type: 'event',
+  },
   {
     inputs: [
       {
@@ -28,6 +63,11 @@ export const CONTRACT_ABI = [
         internalType: 'uint256',
         name: '',
         type: 'uint256',
+      },
+      {
+        internalType: 'address',
+        name: '',
+        type: 'address',
       },
     ],
     stateMutability: 'view',
