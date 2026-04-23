@@ -536,6 +536,9 @@ function App() {
               <span className="mb-2 block text-sm font-semibold text-slate-700">Upload file</span>
               <input
                 type="file"
+                onClick={(event) => {
+                  event.target.value = ''
+                }}
                 onChange={handleFileChange}
                 className="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-700"
               />
